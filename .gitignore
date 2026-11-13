@@ -1,0 +1,47 @@
+# ---- Compilacao (gerado por make / gcc) ----
+*.o
+*.obj
+*.a
+*.exe
+/ghostframe
+/testes
+/testes_asan
+
+# ---- CLion / CMake ----
+.idea/
+cmake-build-*/
+build/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+
+# ---- Outras IDEs ----
+.vscode/
+*.cbp
+*.depend
+*.layout
+bin/
+obj/
+
+# ---- Python (scripts de ferramentas/) ----
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# ---- Arquivos gerados em testes e demonstracoes ----
+tmp_*.bmp
+# Em exemplos/ so ficam as imagens de entrada; saidas, copias e segredos nao
+exemplos/*
+!exemplos/foto_exemplo.bmp
+!exemplos/pequena_64x64.bmp
+!exemplos/impar_63x47.bmp
+
+# ---- Depuracao e sistema ----
+*.log
+core
+vgcore.*
+*.stackdump
+.DS_Store
+Thumbs.db
+desktop.ini
