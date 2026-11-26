@@ -1,8 +1,0 @@
-# Normaliza fim de linha do codigo (evita avisos LF/CRLF no Windows)
-* text=auto
-*.c   text
-*.h   text
-*.py  text
-*.md  text
-Makefile text
-*.bmp binary

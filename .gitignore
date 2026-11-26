@@ -4,8 +4,10 @@
 *.a
 *.exe
 /ghostframe
+/ghostframe_gui
 /testes
 /testes_asan
+/gf_asan
 
 # ---- CLion / CMake ----
 .idea/
@@ -31,11 +33,15 @@ __pycache__/
 
 # ---- Arquivos gerados em testes e demonstracoes ----
 tmp_*.bmp
+tmp_*
+# Saidas do programa (copias rastreadas, livro-razao, historico, arquivos extraidos)
+/saida/
 # Em exemplos/ so ficam as imagens de entrada; saidas, copias e segredos nao
 exemplos/*
 !exemplos/foto_exemplo.bmp
 !exemplos/pequena_64x64.bmp
 !exemplos/impar_63x47.bmp
+!exemplos/destinatarios.csv
 
 # ---- Depuracao e sistema ----
 *.log

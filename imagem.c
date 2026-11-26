@@ -1,4 +1,5 @@
 #include "imagem.h"
+#include "arquivo.h"
 #include "bits.h"
 
 #include <errno.h>
@@ -233,7 +234,7 @@ static Imagem *ler_bmp_aberto(FILE *f, const char *caminho)
 
 Imagem *carregar_bmp(const char *caminho)
 {
-    FILE *f = fopen(caminho, "rb");   /* "rb": binario, sem traducao de \n */
+    FILE *f = arquivo_abrir(caminho, "rb");   /* "rb": binario, sem traducao de \n */
     if (f == NULL) {
         fprintf(stderr, "Erro: nao foi possivel abrir '%s' (%s).\n", caminho, strerror(errno));
         return NULL;
@@ -297,7 +298,7 @@ int salvar_bmp(const Imagem *img, const char *caminho)
         fprintf(stderr, "Erro: nao ha imagem para salvar.\n");
         return -1;
     }
-    FILE *f = fopen(caminho, "wb");
+    FILE *f = arquivo_abrir(caminho, "wb");
     if (f == NULL) {
         fprintf(stderr, "Erro: nao foi possivel criar '%s' (%s).\n", caminho, strerror(errno));
         return -1;

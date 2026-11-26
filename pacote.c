@@ -60,14 +60,15 @@ int pacote_crc_confere(const Pacote *p)
 
 void serializar_cabecalho(const Cabecalho *cab, unsigned char saida[TAM_CABECALHO_SERIALIZADO])
 {
-    /* Layout: [0..3] assinatura | [4] versao | [5] tipo | [6..17] nonce |
-     *         [18..21] tamanho | [22..25] crc | [26..89] nome do arquivo */
+    /* Layout: [0..3] assinatura | [4] versao | [5] tipo | [6] flags |
+     *         [7..18] sal | [19..22] tamanho | [23..26] crc | [27..89] nome */
     unsigned char *p = saida;
 
     escrever_u32_le(p, cab->assinatura);  p += 4;
     *p++ = cab->versao;
     *p++ = cab->tipo;
-    memcpy(p, cab->nonce, TAM_NONCE);     p += TAM_NONCE;
+    *p++ = cab->flags;
+    memcpy(p, cab->sal, TAM_SAL);         p += TAM_SAL;
     escrever_u32_le(p, cab->tamanho);     p += 4;
     escrever_u32_le(p, cab->crc);         p += 4;
     memcpy(p, cab->nome_arquivo, TAM_NOME_ARQUIVO);
@@ -81,7 +82,8 @@ int desserializar_cabecalho(const unsigned char entrada[TAM_CABECALHO_SERIALIZAD
     cab->assinatura = ler_u32_le(p);      p += 4;
     cab->versao = *p++;
     cab->tipo = *p++;
-    memcpy(cab->nonce, p, TAM_NONCE);     p += TAM_NONCE;
+    cab->flags = *p++;
+    memcpy(cab->sal, p, TAM_SAL);         p += TAM_SAL;
     cab->tamanho = ler_u32_le(p);         p += 4;
     cab->crc = ler_u32_le(p);             p += 4;
     memcpy(cab->nome_arquivo, p, TAM_NOME_ARQUIVO);
@@ -99,6 +101,9 @@ void imprimir_cabecalho(Cabecalho c)
     printf("  Versao ......: %u\n", (unsigned)c.versao);
     printf("  Tamanho .....: %u bytes\n", (unsigned)c.tamanho);
     printf("  CRC-32 ......: %08X\n", (unsigned)c.crc);
+    printf("  Protecao ....: %s%s\n",
+           (c.flags & FLAG_CIFRADO) ? "cifrado (ChaCha20)" : "sem cifra",
+           (c.flags & FLAG_ESPALHADO) ? ", bits espalhados" : "");
     if (c.nome_arquivo[0] != '\0')
         printf("  Nome ........: %s\n", c.nome_arquivo);
 }

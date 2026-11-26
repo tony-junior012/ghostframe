@@ -10,7 +10,8 @@ typedef struct {
 } Pixel;
 
 typedef struct {
-    char nome[256];       /* caminho de onde a imagem foi carregada */
+    char nome[1024];      /* caminho de onde a imagem foi carregada (o Windows aceita
+                           * caminhos longos; 1024 bytes cobre o uso normal) */
     int  bits_por_pixel;  /* 24 neste projeto */
 } Metadados;
 

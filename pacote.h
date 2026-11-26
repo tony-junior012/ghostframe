@@ -4,15 +4,16 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "cifra.h"   /* TAM_SAL */
+
 /* "GFR1" em ASCII (G=0x47 F=0x46 R=0x52 1=0x31), guardado little-endian:
  * os quatro primeiros bytes escondidos na imagem sao literalmente G F R 1. */
 #define ASSINATURA_PACOTE   0x31524647u
-#define VERSAO_PACOTE       1
-#define TAM_NONCE           12
-#define TAM_NOME_ARQUIVO    64
+#define VERSAO_PACOTE       2          /* v2: acrescentou "flags" (semana 2) */
+#define TAM_NOME_ARQUIVO    63
 #define TAM_PAYLOAD_MAX     (64u * 1024u * 1024u)  /* teto de seguranca: 64 MiB */
 
-/* Tamanho do cabecalho GRAVADO na imagem: 4+1+1+12+4+4+64.
+/* Tamanho do cabecalho GRAVADO na imagem: 4+1+1+1+12+4+4+63 = 90.
  * Nao e sizeof(Cabecalho): o compilador pode inserir preenchimento na struct. */
 #define TAM_CABECALHO_SERIALIZADO 90
 
@@ -23,13 +24,18 @@ typedef enum {
     TIPO_SELO     = 3
 } TipoPacote;
 
+/* Bits do campo "flags". */
+#define FLAG_CIFRADO    0x01   /* conteudo cifrado com ChaCha20 (exige senha) */
+#define FLAG_ESPALHADO  0x02   /* bits do conteudo espalhados por posicoes pseudoaleatorias */
+
 typedef struct {
     uint32_t assinatura;                 /* "ha mensagem aqui?" */
     uint8_t  versao;
     uint8_t  tipo;
-    uint8_t  nonce[TAM_NONCE];           /* reservado: usado pela cifra (semana 2) */
+    uint8_t  flags;                      /* FLAG_CIFRADO | FLAG_ESPALHADO */
+    uint8_t  sal[TAM_SAL];               /* sal do PBKDF2 (aleatorio por mensagem) */
     uint32_t tamanho;                    /* bytes do payload */
-    uint32_t crc;                        /* CRC-32 do payload */
+    uint32_t crc;                        /* CRC-32 do payload ORIGINAL (antes de cifrar) */
     char     nome_arquivo[TAM_NOME_ARQUIVO];
 } Cabecalho;
 
