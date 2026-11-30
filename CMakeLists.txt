@@ -71,7 +71,7 @@ if(GHOSTFRAME_GUI)
         target_link_libraries(tinyfd PUBLIC comdlg32 ole32)
     endif()
 
-    add_executable(ghostframe_gui main_gui.c gui.c ui.c intro.c)
+    add_executable(ghostframe_gui main_gui.c gui.c ui.c intro.c dialogos.c)
     target_link_libraries(ghostframe_gui nucleo tinyfd raylib)
     if(WIN32)
         target_link_libraries(ghostframe_gui shell32)   # main_gui.c: argumentos em UTF-8

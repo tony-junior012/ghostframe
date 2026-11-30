@@ -12,6 +12,10 @@
 #include <stdlib.h>
 #include <string.h>
 
+#ifdef _WIN32
+#include <windows.h>
+#endif
+
 #define PASTA_SAIDA   "saida"
 #define ARQ_HISTORICO "saida/historico.log"
 #define ARQ_LOTE      "saida/lote.csv"
@@ -22,10 +26,56 @@ typedef struct {
     Registro log;        /* historico de operacoes */
 } Contexto;
 
+#ifdef _WIN32
+/* No console do Windows, getchar() entrega acentos numa codificacao antiga e o
+ * caminho "2o PERIODO" chega estragado. Aqui lemos em UTF-16 (ReadConsoleW) e
+ * convertemos para UTF-8, que e o que o resto do programa usa. */
+static char *ler_linha_console(HANDLE teclado)
+{
+    size_t capacidade = 128, tamanho = 0;
+    wchar_t *w = malloc(capacidade * sizeof *w);
+    char *linha = NULL;
+    DWORD lidos = 0;
+
+    while (w != NULL) {
+        if (!ReadConsoleW(teclado, w + tamanho, (DWORD)(capacidade - tamanho - 1), &lidos, NULL) ||
+            lidos == 0)
+            break;                                        /* erro ou fim da entrada */
+        tamanho += lidos;
+        if (w[tamanho - 1] == L'\n') {                    /* chegou o Enter */
+            while (tamanho > 0 && (w[tamanho - 1] == L'\n' || w[tamanho - 1] == L'\r'))
+                tamanho--;
+            w[tamanho] = L'\0';
+            int n = WideCharToMultiByte(CP_UTF8, 0, w, -1, NULL, 0, NULL, NULL);
+            linha = n > 0 ? malloc((size_t)n) : NULL;
+            if (linha != NULL)
+                WideCharToMultiByte(CP_UTF8, 0, w, -1, linha, n, NULL, NULL);
+            break;
+        }
+        wchar_t *temp = realloc(w, capacidade * 2 * sizeof *w);
+        if (temp == NULL)
+            break;
+        w = temp;
+        capacidade *= 2;
+    }
+    free(w);
+    return linha;
+}
+#endif
+
 /* Le uma linha de qualquer tamanho do teclado, com alocacao dinamica.
  * Devolve NULL em fim de entrada ou erro; o chamador faz free(). */
 static char *ler_linha(const char *pergunta)
 {
+#ifdef _WIN32
+    HANDLE teclado = GetStdHandle(STD_INPUT_HANDLE);
+    DWORD modo;
+    if (GetConsoleMode(teclado, &modo)) {                 /* 0 se a entrada vem de arquivo */
+        printf("%s", pergunta);
+        fflush(stdout);
+        return ler_linha_console(teclado);
+    }
+#endif
     size_t capacidade = 64, tamanho = 0;
     char *linha = malloc(capacidade);
     if (linha == NULL) {
@@ -61,6 +111,26 @@ static char *ler_linha(const char *pergunta)
     return linha;
 }
 
+/* Le um caminho de arquivo. Arrastar um arquivo para o terminal escreve o
+ * caminho entre aspas; elas sao retiradas, junto com espacos nas pontas. */
+static char *ler_caminho(const char *pergunta)
+{
+    char *c = ler_linha(pergunta);
+    if (c == NULL)
+        return NULL;
+    size_t ini = 0, fim = strlen(c);
+    while (c[ini] == ' ')
+        ini++;
+    while (fim > ini && c[fim - 1] == ' ')
+        fim--;
+    if (fim - ini >= 2 && c[ini] == '"' && c[fim - 1] == '"') {
+        ini++;
+        fim--;
+    }
+    memmove(c, c + ini, fim - ini);
+    c[fim - ini] = '\0';
+    return c;
+}
 
 /* Pergunta uma senha (Enter = sem senha). O texto aparece na tela enquanto
  * e digitado: aceitavel para uma demonstracao, mas nunca num programa real.
@@ -107,7 +177,7 @@ static void mostrar_menu(const Contexto *ctx)
 
 static void abrir_imagem(Contexto *ctx)
 {
-    char *caminho = ler_linha("Caminho do BMP: ");
+    char *caminho = ler_caminho("Caminho do BMP: ");
     if (caminho == NULL)
         return;
     if (caminho[0] == '\0') {
@@ -196,7 +266,7 @@ static void esconder_texto(Contexto *ctx)
 
 static void esconder_arquivo(Contexto *ctx)
 {
-    char *caminho = ler_linha("Arquivo a esconder: ");
+    char *caminho = ler_caminho("Arquivo a esconder: ");
     if (caminho == NULL)
         return;
     if (caminho[0] == '\0') {
@@ -290,7 +360,7 @@ static void extrair_conteudo(Contexto *ctx)
 
 static void gerar_copias(Contexto *ctx)
 {
-    char *csv = ler_linha("CSV de destinatarios (nome;email): ");
+    char *csv = ler_caminho("CSV de destinatarios (nome;email): ");
     if (csv == NULL)
         return;
     int qtd = 0;
@@ -333,7 +403,7 @@ static void identificar_origem(Contexto *ctx)
     char *senha = ler_senha();
     if (senha == NULL)
         return;
-    char *lote = ler_linha("Livro-razao (Enter = " ARQ_LOTE "): ");
+    char *lote = ler_caminho("Livro-razao (Enter = " ARQ_LOTE "): ");
     if (lote == NULL) {
         free(senha);
         return;
@@ -393,7 +463,7 @@ static void verificar_selo(Contexto *ctx)
 
 static void comparar(Contexto *ctx)
 {
-    char *caminho = ler_linha("Imagem para comparar (ex.: o original): ");
+    char *caminho = ler_caminho("Imagem para comparar (ex.: o original): ");
     if (caminho == NULL)
         return;
     Imagem *outra = caminho[0] != '\0' ? carregar_bmp(caminho) : NULL;
@@ -437,7 +507,7 @@ static void comparar(Contexto *ctx)
 
 static void salvar_imagem(Contexto *ctx)
 {
-    char *caminho = ler_linha("Salvar como (ex.: saida.bmp): ");
+    char *caminho = ler_caminho("Salvar como (ex.: saida.bmp): ");
     if (caminho == NULL)
         return;
     int ok = 0;

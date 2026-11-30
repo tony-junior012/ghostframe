@@ -11,12 +11,12 @@ ghostframe: $(OBJ_NUC) menu.o main.o
 
 # Interface grafica: precisa da raylib instalada (no CLion o CMake baixa sozinho).
 # MSYS2: pacman -S mingw-w64-ucrt-x86_64-raylib   |   Linux: veja o pacote raylib da sua distro
-GUI_SRC  = main_gui.c gui.c ui.c intro.c
+GUI_SRC  = main_gui.c gui.c ui.c intro.c dialogos.c
 GUI_LIBS = $(shell pkg-config --libs raylib 2>/dev/null || echo -lraylib)
 GUI_DLG  = $(shell uname -s | grep -qi -e mingw -e msys && echo -lcomdlg32 -lole32 -lshell32)
 tinyfd.o: externo/tinyfiledialogs.c externo/tinyfiledialogs.h
 	$(CC) -O1 -w -c -o $@ externo/tinyfiledialogs.c
-ghostframe_gui: $(OBJ_NUC) $(GUI_SRC) tinyfd.o gui.h ui.h intro.h
+ghostframe_gui: $(OBJ_NUC) $(GUI_SRC) tinyfd.o gui.h ui.h intro.h dialogos.h
 	$(CC) $(CFLAGS) -o $@ $(OBJ_NUC) $(GUI_SRC) tinyfd.o $(GUI_LIBS) $(GUI_DLG) $(LDLIBS)
 
 gui: ghostframe_gui

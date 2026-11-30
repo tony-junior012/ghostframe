@@ -1,0 +1,2 @@
+/* Gerado pelo CMake (raiz_gerada.h.in -> raiz_gerada.h). Nao edite o raiz_gerada.h. */
+#define GHOSTFRAME_RAIZ "@CMAKE_SOURCE_DIR@"
