@@ -71,9 +71,20 @@ if(GHOSTFRAME_GUI)
         target_link_libraries(tinyfd PUBLIC comdlg32 ole32)
     endif()
 
-    add_executable(ghostframe_gui main_gui.c gui.c ui.c intro.c dialogos.c)
+    get_filename_component(GF_COMPILADOR_DIR "${CMAKE_C_COMPILER}" DIRECTORY)
+    add_executable(ghostframe_gui main_gui.c gui.c ui.c marca.c dialogos.c)
     target_link_libraries(ghostframe_gui nucleo tinyfd raylib)
     if(WIN32)
+        # Icone do .exe e da janela: o windres so converte o .res pronto (recursos/)
+        # num objeto; assim nao roda o pre-processador, que falha em pastas com espaco.
+        find_program(GF_WINDRES NAMES windres HINTS "${GF_COMPILADOR_DIR}" REQUIRED)
+        set(GF_ICONE "${CMAKE_BINARY_DIR}/icone.obj")
+        add_custom_command(OUTPUT "${GF_ICONE}"
+                COMMAND "${GF_WINDRES}" -J res -O coff -i ghostframe.res -o "${GF_ICONE}"
+                WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}/recursos"
+                DEPENDS "${CMAKE_SOURCE_DIR}/recursos/ghostframe.res"
+                VERBATIM)
+        target_sources(ghostframe_gui PRIVATE "${GF_ICONE}")
         target_link_libraries(ghostframe_gui shell32)   # main_gui.c: argumentos em UTF-8
     endif()
     target_compile_options(ghostframe_gui PRIVATE -Wall -Wextra -pedantic)

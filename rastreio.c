@@ -27,12 +27,73 @@ static void copiar_limpo(char *destino, size_t cap, const char *ini, const char 
             *p = ' ';
 }
 
+/* 1 se os n bytes formam texto UTF-8 valido. */
+static int utf8_valido(const unsigned char *t, size_t n)
+{
+    size_t i = 0;
+    while (i < n) {
+        unsigned char c = t[i];
+        size_t extras = c < 0x80 ? 0 : (c & 0xE0) == 0xC0 ? 1 : (c & 0xF0) == 0xE0 ? 2
+                      : (c & 0xF8) == 0xF0 ? 3 : 4;
+        if (extras == 4 || i + extras >= n)
+            return 0;
+        for (size_t k = 1; k <= extras; k++)
+            if ((t[i + k] & 0xC0) != 0x80)             /* continuacao: 10xxxxxx */
+                return 0;
+        i += extras + 1;
+    }
+    return 1;
+}
+
+/* Um CSV de verdade so tem texto. Se o arquivo tiver byte zero ou outro codigo
+ * de controle, e um arquivo binario (uma imagem, um PDF) escolhido por engano. */
+static int parece_texto(const unsigned char *t, size_t n)
+{
+    for (size_t i = 0; i < n; i++)
+        if (t[i] < 32 && t[i] != '\t' && t[i] != '\r' && t[i] != '\n')
+            return 0;
+    return 1;
+}
+
+/* O Excel em portugues costuma salvar CSV em Windows-1252, em que cada acento
+ * e um unico byte. Converte para UTF-8 (cada byte >= 0x80 vira 2 bytes).
+ * Devolve um vetor novo (malloc) ou NULL sem memoria. */
+static unsigned char *latin1_para_utf8(const unsigned char *t, size_t n)
+{
+    unsigned char *s = malloc(2 * n + 1);
+    if (s == NULL)
+        return NULL;
+    size_t j = 0;
+    for (size_t i = 0; i < n; i++) {
+        if (t[i] < 0x80) {
+            s[j++] = t[i];
+        } else {
+            s[j++] = (unsigned char)(0xC0 | (t[i] >> 6));
+            s[j++] = (unsigned char)(0x80 | (t[i] & 0x3F));
+        }
+    }
+    s[j] = '\0';
+    return s;
+}
+
 Destinatario *rastreio_carregar_csv(const char *caminho, int *quantidade)
 {
     size_t tam = 0;
     unsigned char *texto = arquivo_ler_tudo(caminho, 4u * 1024u * 1024u, &tam);
     if (texto == NULL)
         return NULL;
+    if (!parece_texto(texto, tam)) {
+        fprintf(stderr, "Erro: '%s' nao e um arquivo de texto CSV (nome;email).\n", caminho);
+        free(texto);
+        return NULL;
+    }
+    if (!utf8_valido(texto, tam)) {
+        unsigned char *convertido = latin1_para_utf8(texto, tam);
+        free(texto);
+        if (convertido == NULL)
+            return NULL;
+        texto = convertido;
+    }
 
     int capacidade = 16, qtd = 0;
     Destinatario *lista = malloc((size_t)capacidade * sizeof *lista);
@@ -130,12 +191,16 @@ int rastreio_gerar(const Imagem *original, const char *nome_base, Destinatario *
     if (ponto != NULL && ponto != base)
         *ponto = '\0';                                /* tira a extensao */
 
-    FILE *lote = arquivo_abrir(arquivo_lote, "w");
+    /* O livro-razao e ACUMULADO: um segundo lote nao pode apagar o primeiro,
+     * senao as copias ja entregues deixariam de ser identificaveis. */
+    int novo_livro = !arquivo_existe(arquivo_lote);
+    FILE *lote = arquivo_abrir(arquivo_lote, "a");      /* "a": acrescenta ao fim */
     if (lote == NULL) {
         fprintf(stderr, "Erro: nao foi possivel criar o lote '%s'.\n", arquivo_lote);
         return -1;
     }
-    fprintf(lote, "id;nome;email;arquivo\n");
+    if (novo_livro)
+        fprintf(lote, "id;nome;email;arquivo\n");
 
     int geradas = 0;
     for (int i = 0; i < quantidade; i++) {
@@ -146,7 +211,9 @@ int rastreio_gerar(const Imagem *original, const char *nome_base, Destinatario *
 
         char nome_seguro[32];                         /* nomes longos sao cortados */
         arquivo_sanitizar_nome(d->nome, nome_seguro, sizeof nome_seguro);
-        snprintf(d->arquivo, sizeof d->arquivo, "%s/%s_%03d_%s.bmp", pasta, base, i + 1, nome_seguro);
+        char nome_copia[128];                         /* se ja existir, ganha um prefixo */
+        snprintf(nome_copia, sizeof nome_copia, "%s_%03d_%s.bmp", base, i + 1, nome_seguro);
+        arquivo_caminho_livre(pasta, nome_copia, d->arquivo, sizeof d->arquivo);
 
         Imagem *copia = clonar_imagem(original);
         Pacote *p = criar_pacote(TIPO_RASTREIO, NULL, (const unsigned char *)d->id, TAM_ID_COPIA);

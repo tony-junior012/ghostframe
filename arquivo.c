@@ -319,7 +319,7 @@ int arquivo_criar_pasta(const char *caminho)
 void arquivo_caminho_livre(const char *pasta, const char *nome, char *destino, size_t capacidade)
 {
     snprintf(destino, capacidade, "%s/%s", pasta, nome);
-    for (int i = 1; i < 100 && arquivo_existe(destino); i++)
+    for (int i = 1; i < 10000 && arquivo_existe(destino); i++)
         snprintf(destino, capacidade, "%s/%d_%s", pasta, i, nome);
 }
 
@@ -341,5 +341,47 @@ void arquivo_pasta_atual(char *destino, size_t capacidade)
 #else
     if (getcwd(destino, capacidade) == NULL)
         destino[0] = '\0';
+#endif
+}
+
+void arquivo_caminho_absoluto(const char *caminho, char *destino, size_t capacidade)
+{
+    snprintf(destino, capacidade, "%s", caminho);
+#ifdef _WIN32
+    wchar_t *w = utf8_para_wide(caminho);
+    if (w == NULL)
+        return;
+    DWORD n = GetFullPathNameW(w, 0, NULL, NULL);          /* tamanho necessario */
+    wchar_t *completo = n > 0 ? malloc((size_t)n * sizeof *completo) : NULL;
+    if (completo != NULL && GetFullPathNameW(w, n, completo, NULL) > 0 &&
+        WideCharToMultiByte(CP_UTF8, 0, completo, -1, destino, (int)capacidade, NULL, NULL) == 0)
+        snprintf(destino, capacidade, "%s", caminho);       /* nao coube: fica como veio */
+    free(completo);
+    free(w);
+#else
+    if (caminho[0] != '/') {
+        char atual[1024];
+        arquivo_pasta_atual(atual, sizeof atual);
+        while (caminho[0] == '.' && caminho[1] == '/')
+            caminho += 2;
+        snprintf(destino, capacidade, "%s/%s", atual, caminho);
+    }
+#endif
+}
+
+int arquivo_mesmo(const char *a, const char *b)
+{
+    char x[2048], y[2048];
+    arquivo_caminho_absoluto(a, x, sizeof x);
+    arquivo_caminho_absoluto(b, y, sizeof y);
+#ifdef _WIN32
+    wchar_t *wx = utf8_para_wide(x), *wy = utf8_para_wide(y);
+    int igual = wx != NULL && wy != NULL ? CompareStringOrdinal(wx, -1, wy, -1, TRUE) == CSTR_EQUAL
+                                         : strcmp(x, y) == 0;
+    free(wx);
+    free(wy);
+    return igual;
+#else
+    return strcmp(x, y) == 0;
 #endif
 }

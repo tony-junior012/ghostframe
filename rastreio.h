@@ -35,8 +35,9 @@ Destinatario *rastreio_carregar_csv(const char *caminho, int *quantidade);
 /* Gera uma copia por destinatario dentro de "pasta" (criada se preciso):
  *   <pasta>/<nome_da_imagem>_<destinatario>.bmp
  * senha NULL/"" = ID legivel; com senha o ID e cifrado (e espalhado, se
- * "espalhar"). Escreve o arquivo do lote (id;nome;email;arquivo), que e o
- * "livro-razao" usado depois para identificar. Devolve quantas copias gerou
+ * "espalhar"). Acrescenta ao arquivo do lote (id;nome;email;arquivo), o
+ * "livro-razao" usado depois para identificar; lotes anteriores sao mantidos e
+ * copias ja existentes nao sao sobrescritas. Devolve quantas copias gerou
  * ou -1 se nada pode ser feito. Preenche id e arquivo em cada destinatario. */
 int rastreio_gerar(const Imagem *original, const char *nome_base, Destinatario *lista,
                    int quantidade, const char *pasta, const char *senha, int espalhar,

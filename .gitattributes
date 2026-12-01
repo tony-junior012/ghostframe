@@ -6,3 +6,5 @@
 *.md  text
 Makefile text
 *.bmp binary
+*.ico binary
+*.res binary

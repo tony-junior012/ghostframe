@@ -513,7 +513,7 @@ static void salvar_imagem(Contexto *ctx)
     int ok = 0;
     if (caminho[0] == '\0') {
         printf("Nenhum caminho informado.\n");
-    } else if (strcmp(caminho, ctx->img->meta.nome) == 0) {
+    } else if (arquivo_mesmo(caminho, ctx->img->meta.nome)) {
         /* Nunca sobrescreva o original: ele e a sua prova de comparacao. */
         printf("Por seguranca, nao sobrescrevo o arquivo original. Use outro nome.\n");
     } else if (salvar_bmp(ctx->img, caminho) == 0) {

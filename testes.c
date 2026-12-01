@@ -1081,6 +1081,96 @@ static void teste_rastreio(void)
     cifra_definir_iteracoes(0);
 }
 
+/* Erros achados na revisao: cada teste abaixo falhava antes da correcao. */
+static void teste_regressoes(void)
+{
+    printf("[regressoes]\n");
+    cifra_definir_iteracoes(100);
+
+    /* 1) um segundo lote de copias nao pode apagar o livro-razao do primeiro */
+    const char *csv = "tmp_reg.csv", *pasta = "tmp_reg_copias", *lote = "tmp_reg_lote.csv";
+    const char *texto = "Ana;a@e.com\nBia;b@e.com\n";
+    CHECK(escrever_arquivo(csv, (const unsigned char *)texto, strlen(texto)));
+    int q = 0;
+    Destinatario *l = rastreio_carregar_csv(csv, &q);
+    CHECK(l != NULL && q == 2);
+    if (l != NULL && q == 2) {
+        Imagem *orig = imagem_aleatoria(60, 40, 5);
+        CHECK(rastreio_gerar(orig, "foto.bmp", l, q, pasta, NULL, 0, lote) == 2);
+        char id1[TAM_ID_COPIA + 1], arq1[TAM_ARQ_DEST];
+        snprintf(id1, sizeof id1, "%s", l[0].id);
+        snprintf(arq1, sizeof arq1, "%s", l[0].arquivo);
+
+        CHECK(rastreio_gerar(orig, "foto.bmp", l, q, pasta, NULL, 0, lote) == 2);
+        CHECK(strcmp(arq1, l[0].arquivo) != 0);          /* a copia antiga nao foi sobrescrita */
+        Imagem *antiga = carregar_bmp(arq1);
+        char id[TAM_ID_COPIA + 1];
+        Destinatario dono;
+        CHECK(antiga != NULL && rastreio_identificar(antiga, NULL, lote, id, &dono) == RASTREIO_OK);
+        CHECK(strcmp(id, id1) == 0 && strcmp(dono.nome, "Ana") == 0);
+        liberar_imagem(antiga);
+        remove(arq1);
+        remove(l[1].arquivo);
+        for (int i = 0; i < q; i++)
+            remove(l[i].arquivo);
+        arquivo_remover("tmp_reg_copias/foto_002_Bia.bmp");
+        liberar_imagem(orig);
+    }
+    free(l);
+    remove(lote);
+    arquivo_remover(pasta);
+
+    /* 2) um arquivo binario escolhido como CSV nao vira lista de destinatarios */
+    const unsigned char binario[] = { 'B', 'M', 0, 0, 1, 2, 3, '\n', 7, 8 };
+    CHECK(escrever_arquivo(csv, binario, sizeof binario));
+    int qb = 0;
+    Destinatario *lb = rastreio_carregar_csv(csv, &qb);
+    CHECK(lb == NULL);
+    free(lb);
+
+    /* 3) CSV salvo pelo Excel em Windows-1252: os acentos viram UTF-8 */
+    const char *ansi = "Jo\xE3o Concei\xE7\xE3o;j@e.com\n";
+    CHECK(escrever_arquivo(csv, (const unsigned char *)ansi, strlen(ansi)));
+    int qa = 0;
+    Destinatario *la = rastreio_carregar_csv(csv, &qa);
+    CHECK(la != NULL && qa == 1 && strcmp(la[0].nome, "Jo\xC3\xA3o Concei\xC3\xA7\xC3\xA3o") == 0);
+    free(la);
+    remove(csv);
+
+    /* 4) o mesmo arquivo escrito de formas diferentes e reconhecido */
+    const char *a1 = "tmp_reg_igual.bin";
+    CHECK(escrever_arquivo(a1, binario, sizeof binario));
+    char atual[1024], absoluto[1100];
+    arquivo_pasta_atual(atual, sizeof atual);
+    snprintf(absoluto, sizeof absoluto, "%s/%s", atual, a1);
+    CHECK(arquivo_mesmo(a1, absoluto));
+    CHECK(arquivo_mesmo("./tmp_reg_igual.bin", a1));
+    CHECK(!arquivo_mesmo(a1, "tmp_reg_outro.bin"));
+#ifdef _WIN32
+    CHECK(arquivo_mesmo("TMP_REG_IGUAL.BIN", a1));       /* o Windows ignora maiusculas */
+#endif
+    remove(a1);
+
+    /* 5) nunca sobrescrever um arquivo recuperado, mesmo depois de 100 iguais */
+    arquivo_criar_pasta("tmp_reg_livre");
+    char destino[128];
+    int repetiu = 0;
+    for (int i = 0; i < 105; i++) {
+        arquivo_caminho_livre("tmp_reg_livre", "x.txt", destino, sizeof destino);
+        if (arquivo_existe(destino))
+            repetiu = 1;
+        CHECK(escrever_arquivo(destino, binario, 1));
+    }
+    CHECK(!repetiu);
+    remove("tmp_reg_livre/x.txt");
+    for (int i = 1; i < 105; i++) {
+        snprintf(destino, sizeof destino, "tmp_reg_livre/%d_x.txt", i);
+        remove(destino);
+    }
+    arquivo_remover("tmp_reg_livre");
+    cifra_definir_iteracoes(0);
+}
+
 /* ---------- modo auxiliar: CRC dos pixels ------------------------------ */
 
 static int modo_hash(const char *caminho)
@@ -1126,6 +1216,7 @@ int main(int argc, char **argv)
     teste_selo();
     teste_metricas();
     teste_rastreio();
+    teste_regressoes();
 
     printf("\n%d verificacoes, %d falha(s).\n", total, falhas);
     return falhas == 0 ? 0 : 1;

@@ -16,7 +16,6 @@ Além disso: PSNR/MSE, mapa de diferenças, plano de bits e histórico de opera�
 ## Interface gráfica (semana 3)
 
 Alvo `ghostframe_gui` (raylib 5.5, baixada pelo CMake na primeira vez; precisa de internet).
-Abre com uma abertura animada de ~12 s (qualquer tecla pula; `--sem-abertura` desliga).
 Abas: Segredo, Rastreio, Selo, Análise, Histórico. Arraste para a janela um `.bmp`
 (abre a imagem), um `.csv` (lista de destinatários) ou qualquer outro arquivo (vira o
 arquivo a esconder). O visor tem três visões: Normal, Raio-X do bit 0 e Diferença.
@@ -67,7 +66,7 @@ byte a byte contra o programa C, nos dois sentidos.
 | `menu.h/.c` | menu de terminal (plano B) |
 | `ui.h/.c` | widgets da interface (botão, campo de texto, aba, caixa de texto com rolagem) |
 | `gui.h/.c` | aplicativo gráfico: abas, visor, ações, arrastar e soltar |
-| `intro.h/.c` | abertura animada (usa os módulos reais, sem efeitos de mentira) |
+| `marca.h/.c` | logo do programa: tela de abertura e emblema (imagens em `recursos/`, geradas por `ferramentas/gerar_logo.py`) |
 | `main_gui.c` | entrada da interface gráfica |
 | `main.c` | só chama o menu |
 | `testes.c` | testes automáticos (tem a sua própria `main`) |

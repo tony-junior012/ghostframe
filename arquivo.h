@@ -25,6 +25,15 @@ int arquivo_gravar(const char *caminho, const unsigned char *dados, size_t n);
 /* 1 se o arquivo existe e pode ser aberto para leitura, 0 caso contrario. */
 int arquivo_existe(const char *caminho);
 
+/* Caminho completo (a partir da pasta atual), em UTF-8. Se nao der para
+ * calcular, copia o caminho como veio. */
+void arquivo_caminho_absoluto(const char *caminho, char *destino, size_t capacidade);
+
+/* 1 se os dois textos apontam para o mesmo arquivo, mesmo escritos de formas
+ * diferentes (relativo ou completo, '/' ou '\'; no Windows, sem diferenciar
+ * maiusculas). */
+int arquivo_mesmo(const char *a, const char *b);
+
 /* Parte do caminho depois da ultima '/' ou '\'. Nao copia: aponta para dentro. */
 const char *arquivo_nome_base(const char *caminho);
 
@@ -35,7 +44,7 @@ const char *arquivo_nome_base(const char *caminho);
 void arquivo_sanitizar_nome(const char *entrada, char *saida, size_t capacidade);
 
 /* Monta "<pasta>/<nome>" sem sobrescrever nada: se ja existir, tenta
- * "<pasta>/1_<nome>", "2_<nome>"... (ate 99). */
+ * "<pasta>/1_<nome>", "2_<nome>"... (ate 9999). */
 void arquivo_caminho_livre(const char *pasta, const char *nome, char *destino, size_t capacidade);
 
 /* Cria UMA pasta (nao cria pastas intermediarias). 0 se criou ou ja existia. */

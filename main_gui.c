@@ -1,6 +1,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "arquivo.h"
 #include "gui.h"
 #include "raiz.h"
 
@@ -28,16 +29,12 @@ static char *argumento_utf8(int i)
 }
 #endif
 
-/* Uso:  ghostframe_gui [--sem-abertura] [imagem.bmp] */
+/* Uso:  ghostframe_gui [imagem.bmp] */
 int main(int argc, char **argv)
 {
-    int abertura = 1;
     int indice_imagem = 0;
     for (int i = 1; i < argc; i++) {
-        if (strcmp(argv[i], "--sem-abertura") == 0)
-            abertura = 0;
-        else
-            indice_imagem = i;
+        indice_imagem = i;              /* o ultimo argumento e a imagem a abrir */
     }
 
     char *imagem = NULL;
@@ -52,9 +49,14 @@ int main(int argc, char **argv)
                 memcpy(imagem, argv[indice_imagem], n);
         }
     }
-    if (imagem == NULL)
-        raiz_ajustar();          /* trabalha na pasta do projeto, nao em cmake-build-debug */
-    int r = gui_executar(abertura, imagem);
+    /* O caminho recebido pode ser relativo: guardamos o caminho completo e so
+     * entao entramos na pasta do projeto. Assim "saida/" fica sempre no mesmo
+     * lugar, mesmo abrindo uma imagem arrastada sobre o .exe. */
+    static char completa[4096];
+    if (imagem != NULL)
+        arquivo_caminho_absoluto(imagem, completa, sizeof completa);
+    raiz_ajustar();
+    int r = gui_executar(imagem != NULL ? completa : NULL);
     free(imagem);
     return r;
 }
