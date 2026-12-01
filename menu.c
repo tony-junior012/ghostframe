@@ -37,6 +37,8 @@ static char *ler_linha_console(HANDLE teclado)
     char *linha = NULL;
     DWORD lidos = 0;
 
+    if (w == NULL)
+        fprintf(stderr, "Erro: sem memoria.\n");
     while (w != NULL) {
         if (!ReadConsoleW(teclado, w + tamanho, (DWORD)(capacidade - tamanho - 1), &lidos, NULL) ||
             lidos == 0)
@@ -50,11 +52,15 @@ static char *ler_linha_console(HANDLE teclado)
             linha = n > 0 ? malloc((size_t)n) : NULL;
             if (linha != NULL)
                 WideCharToMultiByte(CP_UTF8, 0, w, -1, linha, n, NULL, NULL);
+            else
+                fprintf(stderr, "Erro: sem memoria.\n");
             break;
         }
         wchar_t *temp = realloc(w, capacidade * 2 * sizeof *w);
-        if (temp == NULL)
+        if (temp == NULL) {
+            fprintf(stderr, "Erro: sem memoria.\n");
             break;
+        }
         w = temp;
         capacidade *= 2;
     }

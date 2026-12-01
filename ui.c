@@ -21,7 +21,6 @@ static float area_l = REF_L, area_a = REF_A;
 
 float ui_L(void) { return area_l; }
 float ui_A(void) { return area_a; }
-float ui_escala(void) { return t_escala; }
 
 /* ======================= fontes ======================================== */
 
@@ -171,11 +170,6 @@ static int clique_usado = 0;        /* algum campo "pegou" esse clique? */
 static int mao = 0;                 /* o mouse esta sobre algo clicavel? */
 static int sobre_campo = 0;         /* o mouse esta sobre um campo de texto? */
 static Vector2 mouse;
-
-void campo_definir(CampoTexto *c, const char *texto)
-{
-    snprintf(c->texto, sizeof c->texto, "%s", texto);
-}
 
 /* O recorte (scissor) trabalha em pixels da JANELA; convertemos do quadro logico. */
 void ui_recorte_iniciar(float x, float y, float w, float h)

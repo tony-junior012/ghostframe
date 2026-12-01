@@ -1075,7 +1075,7 @@ static void teste_rastreio(void)
     for (int i = 0; i < qtd; i++)
         remove(lista[i].arquivo);
     remove(lote);
-    remove(pasta);                  /* pasta ja vazia (no Windows pode falhar: sem problema) */
+    CHECK(arquivo_remover(pasta) == 0);          /* pasta ja vazia */
     free(lista);
     liberar_imagem(orig);
     cifra_definir_iteracoes(0);

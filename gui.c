@@ -70,8 +70,7 @@ typedef struct {
 
     int    tem_stats;            /* ultima comparacao (aba Analisar) */
     double stat_mse, stat_psnr;  /* psnr < 0 = infinito */
-    size_t stat_alterados, stat_total;
-    int    stat_dif_max;
+    size_t stat_alterados;
 
     Registro log;
     long erro_pos;               /* posicao do arquivo de erros antes da acao */
@@ -264,6 +263,8 @@ static void textura_atualizar(App *a)
         a->tem_tex = a->tex.id != 0;
         liberar_imagem(menor);
     }
+    if (!a->tem_tex)
+        dizer(a, COR_ERRO, "Sem memória para mostrar a imagem na tela.");
     liberar_imagem(derivada);
 }
 
@@ -580,8 +581,6 @@ static void acao_comparar(App *a, const char *caminho_outra)
         a->stat_mse = metricas_mse(a->img, outra);
         a->stat_psnr = metricas_psnr(a->stat_mse);
         a->stat_alterados = alterados;
-        a->stat_total = imagem_total_canais(a->img);
-        a->stat_dif_max = dif_max;
         a->tem_stats = 1;
         char buf[600];
         snprintf(buf, sizeof buf, "Comparando com %s.\n\nMaior diferença em um canal: %d nível(is).\n"

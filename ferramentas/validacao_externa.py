@@ -29,6 +29,9 @@ from cryptography.hazmat.primitives.ciphers import Cipher, algorithms
 RAIZ = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 EXEMPLOS = os.path.join(RAIZ, "exemplos")
 TMP = os.path.join(RAIZ, "exemplos", "tmp_validacao")
+# Pasta de trabalho do programa C durante a validacao: a saida/ criada aqui e
+# temporaria. A saida/ do projeto (suas copias e o lote.csv) nunca e tocada.
+AREA = os.path.join(TMP, "area")
 # Pasta dos executaveis: a raiz (make) ou a indicada em GHOSTFRAME_BIN
 # (ex.: cmake-build-debug do CLion).
 BIN = os.environ.get("GHOSTFRAME_BIN", RAIZ)
@@ -182,16 +185,15 @@ def impressao_selo(caminho, senha=None):
 # ---- Execucao do programa C como usuario ---------------------------------
 
 def menu(*linhas):
-    """Digita as linhas no menu e devolve a saida. Caminhos absolutos viram
-    relativos a pasta do projeto (cwd=RAIZ): no Windows o fopen do C usa a
-    pagina de codigo ANSI e nao acharia um caminho com acento enviado em UTF-8."""
+    """Digita as linhas no menu e devolve a saida. O programa roda em AREA e os
+    caminhos absolutos viram relativos a ela (curtos e sem acentos)."""
     ajustadas = []
     for a in linhas:
         if os.path.isabs(a):
-            a = os.path.relpath(a, RAIZ).replace("\\", "/")
+            a = os.path.relpath(a, AREA).replace("\\", "/")
         ajustadas.append(a)
     r = subprocess.run([EXE], input="\n".join(ajustadas) + "\n", capture_output=True,
-                       text=True, encoding="utf-8", errors="replace", cwd=RAIZ)
+                       text=True, encoding="utf-8", errors="replace", cwd=AREA)
     return r.stdout + r.stderr
 
 
@@ -202,8 +204,10 @@ def main():
     if not os.path.isdir(EXEMPLOS) or not os.listdir(EXEMPLOS):
         sys.exit("Rode antes: python ferramentas/gerar_bmps.py")
     shutil.rmtree(TMP, ignore_errors=True)
-    os.makedirs(TMP)
-    saida_dir = os.path.join(RAIZ, "saida")
+    # o programa so permanece em AREA se houver exemplos/destinatarios.csv nela
+    os.makedirs(os.path.join(AREA, "exemplos"))
+    shutil.copy(os.path.join(EXEMPLOS, "destinatarios.csv"), os.path.join(AREA, "exemplos"))
+    saida_dir = os.path.join(AREA, "saida")
     original = os.path.join(EXEMPLOS, "foto_exemplo.bmp")
 
     print("1) Leitor de BMP em C x Pillow (CRC-32 de todos os pixels RGB)")
@@ -279,7 +283,7 @@ def main():
     mal = os.path.join(TMP, "malicioso.bmp")
     embutir_python(original, mal, b"conteudo", tipo=1, nome=b"../../fora.txt")
     out = menu("1", mal, "5", "", "0")
-    confere("nome com ../ e neutralizado", not os.path.exists(os.path.join(RAIZ, "..", "fora.txt"))
+    confere("nome com ../ e neutralizado", not os.path.exists(os.path.join(AREA, "..", "fora.txt"))
             and any(f.endswith("fora.txt") for f in os.listdir(saida_dir)))
 
     print("6) Selo de integridade")
@@ -325,29 +329,29 @@ def main():
     confere("3 copias, IDs distintos", len(linhas) == 3 and len({l[0] for l in linhas}) == 3)
     todas = True
     for id_, nome, email, arq_copia in linhas:
-        caminho = os.path.join(RAIZ, arq_copia)
+        caminho = os.path.join(AREA, arq_copia)
         st, tipo, _, payload = extrair_python(caminho)
         if not (st == "ok" and tipo == 2 and payload.decode() == id_):
             todas = False
     confere("Python le o mesmo ID gravado em cada copia", todas)
     # "vazou" a copia do Bruno
-    vazada = os.path.join(RAIZ, linhas[1][3])
+    vazada = os.path.join(AREA, linhas[1][3])
     out = menu("1", vazada, "7", "", "", "0")
     confere("o programa aponta Bruno como origem", "Bruno Lima" in out and linhas[1][0] in out)
     out = menu("1", original, "7", "", "", "0")
     confere("o original nao tem ID", "nao tem identificador" in out)
     (_, c0), (_, c1) = rgb(original), rgb(vazada)
     confere("as copias sao quase identicas ao original", max(abs(x - y) for x, y in zip(c0, c1)) <= 1)
-    c2 = rgb(os.path.join(RAIZ, linhas[0][3]))[1]
+    c2 = rgb(os.path.join(AREA, linhas[0][3]))[1]
     confere("as copias sao diferentes entre si", c1 != c2)
 
     shutil.rmtree(saida_dir, ignore_errors=True)
     out = menu("1", original, "6", csv, "lote2026", "s", "0")
     linhas = [l.split(";") for l in open(os.path.join(saida_dir, "lote.csv"), encoding="utf-8").read().strip().splitlines()[1:]]
-    ok = all(extrair_python(os.path.join(RAIZ, l[3]), "lote2026")[3] == l[0].encode() for l in linhas)
+    ok = all(extrair_python(os.path.join(AREA, l[3]), "lote2026")[3] == l[0].encode() for l in linhas)
     confere("com senha, Python decifra todos os IDs", ok)
-    confere("sem a senha, o ID nao aparece", extrair_python(os.path.join(RAIZ, linhas[0][3]))[0] == "senha")
-    out = menu("1", os.path.join(RAIZ, linhas[2][3]), "7", "lote2026", "", "0")
+    confere("sem a senha, o ID nao aparece", extrair_python(os.path.join(AREA, linhas[0][3]))[0] == "senha")
+    out = menu("1", os.path.join(AREA, linhas[2][3]), "7", "lote2026", "", "0")
     confere("identifica Carla com a senha do lote", "Carla Dias" in out)
 
     print("8) Casos de erro vistos pelo usuario")
@@ -371,7 +375,6 @@ def main():
     confere("historico gravado em arquivo", os.path.exists(os.path.join(saida_dir, "historico.log")))
 
     shutil.rmtree(TMP, ignore_errors=True)
-    shutil.rmtree(saida_dir, ignore_errors=True)
     print("\nTudo certo." if falhas == 0 else f"\n{falhas} verificacao(oes) falharam.")
     sys.exit(0 if falhas == 0 else 1)
 

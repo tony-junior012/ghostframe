@@ -1,75 +1,100 @@
-# Ghost Frame – Semanas 1, 2 e 3
+# Ghost Frame
 
-Programa em C11 que esconde dados dentro de imagens BMP 24 bits (bit menos
+Programa em C11 que esconde dados dentro de imagens BMP de 24 bits (no bit menos
 significativo de cada canal de cor) e usa essa técnica para três finalidades:
 
-1. **Canal secreto** – esconder texto ou um arquivo, com senha (cifra ChaCha20,
-   chave derivada por PBKDF2-HMAC-SHA256) e, opcionalmente, bits espalhados por
-   posições pseudoaleatórias que só quem tem a senha recalcula.
-2. **Rastreador de vazamentos** – uma cópia da imagem por destinatário, cada uma
-   com um identificador invisível; o "livro-razão" (`saida/lote.csv`) liga o ID à pessoa.
-3. **Selo de integridade** – SHA-256 (ou HMAC-SHA256 com senha) do conteúdo da
+1. **Canal secreto**: esconder um texto ou um arquivo, com senha opcional (cifra
+   ChaCha20, chave derivada por PBKDF2-HMAC-SHA256) e, se quiser, com os bits
+   espalhados por posições pseudoaleatórias que só quem tem a senha recalcula.
+2. **Rastreador de vazamentos**: uma cópia da imagem por destinatário, cada uma
+   com um identificador invisível. O livro-razão (`saida/lote.csv`) liga o
+   identificador à pessoa e acumula todos os lotes.
+3. **Selo de integridade**: SHA-256 (ou HMAC-SHA256 com senha) do conteúdo da
    imagem, gravado na própria imagem; qualquer pixel alterado invalida o selo.
 
 Além disso: PSNR/MSE, mapa de diferenças, plano de bits e histórico de operações.
 
-## Interface gráfica (semana 3)
+Trabalho final de Algoritmos e Estruturas de Dados II (UTFPR, Santa Helena).
 
-Alvo `ghostframe_gui` (raylib 5.5, baixada pelo CMake na primeira vez; precisa de internet).
-Abas: Segredo, Rastreio, Selo, Análise, Histórico. Arraste para a janela um `.bmp`
-(abre a imagem), um `.csv` (lista de destinatários) ou qualquer outro arquivo (vira o
-arquivo a esconder). O visor tem três visões: Normal, Raio-X do bit 0 e Diferença.
-O menu de terminal (`ghostframe`) continua existindo como plano B.
+## Compilar
 
-## Compilar e usar
+### CLion (Windows)
 
-    make                  # gera ./ghostframe
-    ./ghostframe          # menu de terminal (12 opções)
-    make teste            # 829 verificações automáticas
+Abra a pasta do projeto, deixe o CMake carregar e escolha o alvo:
 
-No CLion: recarregue o CMake (Tools > CMake > Reload CMake Project) e use os
-alvos `ghostframe` e `testes`. Defina o diretório de trabalho como a pasta do
-projeto (Run > Edit Configurations > Working directory), pois o programa usa
-caminhos relativos (`exemplos/...`) e cria a pasta `saida/`.
+| Alvo | O que é |
+| --- | --- |
+| `ghostframe_gui` | interface gráfica |
+| `ghostframe` | menu de terminal |
+| `testes` | testes automáticos |
 
-## Verificar memória (Linux ou WSL)
+A biblioteca gráfica (raylib 5.5) vem em `externo/`: não é preciso internet.
+O programa entra sozinho na pasta do projeto, então os caminhos relativos
+(`exemplos/`, `saida/`) funcionam de qualquer alvo.
 
-    make valgrind         # esperado: "All heap blocks were freed" e 0 errors
+### Linha de comando (Linux, WSL ou MSYS2)
+
+    make                  # menu de terminal: ./ghostframe
+    make teste            # testes automáticos
+    make gui              # interface gráfica (precisa da raylib instalada)
+    make valgrind         # vazamentos de memória (Linux ou WSL)
     make debug            # AddressSanitizer + UBSan
+
+## Usar a interface
+
+Abra um BMP (botão, Ctrl+O ou arrastando para a janela) e escolha a ferramenta no
+menu lateral: **Esconder**, **Rastrear**, **Selar**, **Analisar**, **Histórico**
+ou **Limites**. Ctrl+S salva; Ctrl + e Ctrl − mudam o tamanho do texto; F11 usa a
+tela cheia. O visor tem três visões: Normal, Raio-X do bit 0 e Diferença.
+
+Arrastar um `.csv` escolhe a lista de destinatários (`nome;email`). Arrastar
+outro arquivo o escolhe para ser escondido; uma foto JPG ou PNG só é aceita
+assim na aba *Arquivo*, porque o programa abre apenas BMP de 24 bits.
+
+O programa nunca sobrescreve a imagem original.
 
 ## Validação independente (Python)
 
     pip install pillow cryptography
-    python ferramentas/gerar_bmps.py
     python ferramentas/validacao_externa.py
 
-O script reimplementa em Python o ChaCha20/PBKDF2/espalhamento/selo e confere
-byte a byte contra o programa C, nos dois sentidos.
+O script reimplementa em Python o ChaCha20, o PBKDF2, o espalhamento e o selo e
+confere byte a byte contra o programa C, nos dois sentidos. Ele trabalha numa
+pasta temporária e não altera a sua `saida/`. Se os executáveis estiverem em
+outra pasta, indique-a na variável `GHOSTFRAME_BIN` (no CLion,
+`cmake-build-debug`).
 
 ## Arquivos
 
 | Arquivo | Responsabilidade |
 | --- | --- |
+| `main.c` | início do programa de terminal (só chama o menu) |
+| `menu.h/.c` | menu de terminal |
 | `bits.h/.c` | inteiros little-endian, bit 0 de um byte, bits em vetor de bytes |
 | `checksum.h/.c` | CRC-32 |
-| `imagem.h/.c` | structs `Pixel`/`Imagem`, memória, BMP, acesso por canal |
+| `imagem.h/.c` | structs `Pixel`/`Imagem`, memória, leitura e escrita de BMP |
 | `sha256.h/.c` | SHA-256, HMAC-SHA256, PBKDF2-HMAC-SHA256 |
 | `aleatorio.h/.c` | bytes aleatórios (sal, identificadores) |
 | `cifra.h/.c` | ChaCha20, derivação de chaves, gerador pseudoaleatório |
-| `pacote.h/.c` | `Cabecalho` v2 (90 bytes) + `Pacote`, serialização campo a campo |
-| `stego.h/.c` | embutir/extrair: aberto, cifrado, espalhado |
-| `arquivo.h/.c` | ler/gravar arquivos, sanitizar nomes, criar pasta |
+| `pacote.h/.c` | `Cabecalho` (90 bytes) e `Pacote`, serialização campo a campo |
+| `stego.h/.c` | embutir e extrair: aberto, cifrado, espalhado |
+| `arquivo.h/.c` | ler e gravar arquivos, caminhos com acentos, nomes seguros |
 | `rastreio.h/.c` | CSV de destinatários, geração das cópias, identificação |
 | `selo.h/.c` | selar e verificar |
 | `metricas.h/.c` | MSE, PSNR, mapa de diferenças, plano de bits |
-| `registro.h/.c` | histórico de operações (vetor dinâmico + arquivo) |
-| `menu.h/.c` | menu de terminal (plano B) |
-| `ui.h/.c` | widgets da interface (botão, campo de texto, aba, caixa de texto com rolagem) |
-| `gui.h/.c` | aplicativo gráfico: abas, visor, ações, arrastar e soltar |
-| `marca.h/.c` | logo do programa: tela de abertura e emblema (imagens em `recursos/`, geradas por `ferramentas/gerar_logo.py`) |
-| `main_gui.c` | entrada da interface gráfica |
-| `main.c` | só chama o menu |
-| `testes.c` | testes automáticos (tem a sua própria `main`) |
+| `registro.h/.c` | histórico de operações (vetor dinâmico e arquivo) |
+| `raiz.h/.c` | entra na pasta do projeto |
+| `main_gui.c` | início da interface gráfica |
+| `gui.h/.c` | telas, ações e arrastar e soltar |
+| `ui.h/.c` | componentes da interface, fontes e escala |
+| `dialogos.h/.c` | janelas "Abrir" e "Salvar" do sistema |
+| `marca.h/.c` | logo: tela de abertura e emblema |
+| `testes.c` | testes automáticos (tem a própria `main`) |
+| `recursos/` | logo e ícone (gerados por `ferramentas/gerar_logo.py`) |
+| `externo/` | raylib e tinyfiledialogs (bibliotecas de terceiros, licença zlib) |
 
-Observação: o formato do cabeçalho mudou na semana 2 (versão 2). Imagens
-geradas pela semana 1 não são reconhecidas; gere-as de novo.
+## Limites
+
+Somente BMP de 24 bits sem compressão. JPEG, print de tela, redimensionar ou
+recortar destroem os dados escondidos e o selo. O LSB não resiste à análise
+estatística: quem protege o conteúdo é a cifra, usada quando há senha.

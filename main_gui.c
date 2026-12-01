@@ -1,3 +1,4 @@
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -47,6 +48,8 @@ int main(int argc, char **argv)
             imagem = malloc(n);
             if (imagem != NULL)
                 memcpy(imagem, argv[indice_imagem], n);
+            else
+                fprintf(stderr, "Erro: sem memoria para o caminho da imagem.\n");
         }
     }
     /* O caminho recebido pode ser relativo: guardamos o caminho completo e so

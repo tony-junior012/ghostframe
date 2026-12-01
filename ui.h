@@ -11,13 +11,12 @@
 #define UI_TAM_CAMPO 1024
 
 /* ---- tamanho da tela ----
- * O desenho usa "unidades logicas". Uma unidade vale ui_escala() pixels: a
+ * O desenho usa "unidades logicas". Uma unidade vale "escala" pixels: a
  * escala cresce com a janela (e com Ctrl + / Ctrl -), entao texto e botoes
  * acompanham o tamanho da tela. A area logica disponivel e ui_L() x ui_A(),
  * que muda quando a janela e redimensionada: o layout se recalcula a cada quadro. */
 float ui_L(void);
 float ui_A(void);
-float ui_escala(void);
 #define UI_L ui_L()
 #define UI_A ui_A()
 
@@ -66,7 +65,6 @@ typedef struct {
     int  mascarar;            /* 1 = mostra bolinhas (senha) */
 } CampoTexto;
 
-void campo_definir(CampoTexto *c, const char *texto);
 
 /* Janela redimensionavel (F11 = tela cheia; Ctrl +, Ctrl -, Ctrl 0 = tamanho do texto). */
 void ui_janela_abrir(const char *titulo);

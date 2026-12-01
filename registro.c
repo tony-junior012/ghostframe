@@ -46,8 +46,10 @@ static int garantir_espaco(Registro *r)
 
 int registro_adicionar(Registro *r, const char *operacao, const char *arquivo, int sucesso)
 {
-    if (garantir_espaco(r) != 0)
+    if (garantir_espaco(r) != 0) {
+        fprintf(stderr, "Erro: sem memoria para o historico.\n");
         return -1;
+    }
 
     RegistroLog *novo = &r->itens[r->qtd];
     time_t agora = time(NULL);
@@ -106,7 +108,11 @@ int registro_carregar(Registro *r, const char *caminho)
                     break;
             }
         }
-        if (achados == 4 && garantir_espaco(r) == 0) {
+        if (achados == 4 && garantir_espaco(r) != 0) {
+            fprintf(stderr, "Erro: sem memoria para carregar o historico.\n");
+            break;
+        }
+        if (achados == 4) {
             RegistroLog *novo = &r->itens[r->qtd++];
             snprintf(novo->data_hora, sizeof novo->data_hora, "%s", campos[0]);
             snprintf(novo->operacao, sizeof novo->operacao, "%s", campos[1]);

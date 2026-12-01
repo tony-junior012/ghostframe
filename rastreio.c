@@ -61,8 +61,10 @@ static int parece_texto(const unsigned char *t, size_t n)
 static unsigned char *latin1_para_utf8(const unsigned char *t, size_t n)
 {
     unsigned char *s = malloc(2 * n + 1);
-    if (s == NULL)
+    if (s == NULL) {
+        fprintf(stderr, "Erro: sem memoria para converter o CSV.\n");
         return NULL;
+    }
     size_t j = 0;
     for (size_t i = 0; i < n; i++) {
         if (t[i] < 0x80) {
@@ -98,6 +100,7 @@ Destinatario *rastreio_carregar_csv(const char *caminho, int *quantidade)
     int capacidade = 16, qtd = 0;
     Destinatario *lista = malloc((size_t)capacidade * sizeof *lista);
     if (lista == NULL) {
+        fprintf(stderr, "Erro: sem memoria para a lista de destinatarios.\n");
         free(texto);
         return NULL;
     }
@@ -131,6 +134,7 @@ Destinatario *rastreio_carregar_csv(const char *caminho, int *quantidade)
             if (qtd == capacidade) {
                 Destinatario *temp = realloc(lista, (size_t)capacidade * 2 * sizeof *lista);
                 if (temp == NULL) {
+                    fprintf(stderr, "Erro: sem memoria para a lista de destinatarios.\n");
                     free(lista);
                     free(texto);
                     return NULL;
@@ -151,6 +155,7 @@ Destinatario *rastreio_carregar_csv(const char *caminho, int *quantidade)
     free(texto);
 
     if (qtd == 0) {
+        fprintf(stderr, "Erro: '%s' nao tem nenhum destinatario.\n", caminho);
         free(lista);
         return NULL;
     }
@@ -180,8 +185,16 @@ int rastreio_gerar(const Imagem *original, const char *nome_base, Destinatario *
                    int quantidade, const char *pasta, const char *senha, int espalhar,
                    const char *arquivo_lote)
 {
-    if (quantidade <= 0 || stego_capacidade_payload(original) < TAM_ID_COPIA)
+    if (quantidade <= 0) {
+        fprintf(stderr, "Erro: a lista de destinatarios esta vazia.\n");
         return -1;
+    }
+    if (stego_capacidade_payload(original) < TAM_ID_COPIA) {
+        fprintf(stderr, "Erro: a imagem e pequena demais para receber o identificador "
+                        "(cabem %zu bytes; sao precisos %d).\n",
+                stego_capacidade_payload(original), TAM_ID_COPIA);
+        return -1;
+    }
     if (arquivo_criar_pasta(pasta) != 0)
         return -1;
 
@@ -232,8 +245,10 @@ int rastreio_gerar(const Imagem *original, const char *nome_base, Destinatario *
         geradas++;
     }
 
-    if (fclose(lote) != 0)
+    if (fclose(lote) != 0) {
+        fprintf(stderr, "Erro: falha ao gravar o lote '%s'.\n", arquivo_lote);
         return -1;
+    }
     return geradas;
 }
 

@@ -143,7 +143,7 @@ int stego_embutir_ex(Imagem *img, const Pacote *p, const char *senha, int espalh
     if (cifrar) {
         bytes_aleatorios(cab.sal, TAM_SAL);              /* sal novo a cada mensagem */
         if (derivar_chaves(senha, cab.sal, &chaves) != 0) {
-            fprintf(stderr, "Erro: falha ao derivar a chave da senha.\n");
+            fprintf(stderr, "Erro: falha ao derivar a chave da senha (sem memoria?).\n");
             return -1;
         }
         cab.flags |= FLAG_CIFRADO;
