@@ -42,6 +42,16 @@ exemplos/*
 !exemplos/pequena_64x64.bmp
 !exemplos/impar_63x47.bmp
 !exemplos/destinatarios.csv
+# arquivos extras do teste geral (gerados por ferramentas/gerar_exemplos.py)
+!exemplos/praia_640x480.bmp
+!exemplos/cidade_noite_640x480.bmp
+!exemplos/campo_640x480.bmp
+!exemplos/foto.jpg
+!exemplos/foto_grande.png
+!exemplos/jpg_renomeado.bmp
+!exemplos/documento.pdf
+!exemplos/anotacoes.txt
+!exemplos/Fotos da viagem*/
 
 # ---- Depuracao e sistema ----
 *.log

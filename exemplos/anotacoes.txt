@@ -1,0 +1,5 @@
+Anotações do teste geral
+
+- Esconder e extrair: a mensagem volta igual, com acentos (ç, ã, é).
+- Rastrear: 4 cópias em saida/copias e o livro-razão em saida/lote.csv.
+- Selar: "Imagem íntegra"; depois de pintar um pixel, "Imagem alterada".

@@ -54,6 +54,17 @@ assim na aba *Arquivo*, porque o programa abre apenas BMP de 24 bits.
 
 O programa nunca sobrescreve a imagem original.
 
+## Arquivos de exemplo
+
+Em `exemplos/`: `foto_exemplo.bmp`, `praia_640x480.bmp`, `cidade_noite_640x480.bmp` e
+`campo_640x480.bmp` (fotos para esconder, rastrear e selar), `pequena_64x64.bmp` e
+`impar_63x47.bmp` (tamanhos diferentes), `destinatarios.csv` (lista do rastreador),
+`documento.pdf` e `anotacoes.txt` (para esconder na aba *Arquivo*), `foto_grande.png`
+(maior que a capacidade de uma foto 640x480), `foto.jpg` (para arrastar para a janela),
+`jpg_renomeado.bmp` (um JPG com nome de BMP, que o programa recusa) e uma cópia da foto
+numa pasta com acentos e nome comprido. Os extras são gerados por
+`ferramentas/gerar_exemplos.py`.
+
 ## Validação independente (Python)
 
     pip install pillow cryptography
