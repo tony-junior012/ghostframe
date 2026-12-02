@@ -320,7 +320,7 @@ def main():
 
     print("7) Rastreador de vazamentos")
     csv = os.path.join(TMP, "dest.csv")
-    open(csv, "w", encoding="utf-8").write("nome;email\nAna Souza;ana@exemplo.com\nBruno Lima;bruno@exemplo.com\nCarla Dias;carla@exemplo.com\n")
+    open(csv, "w", encoding="utf-8").write("nome;email\nHenry Gabriel;henry@exemplo.com\nBreno Miano;breno@exemplo.com\nNicolli Yamada;nicolli@exemplo.com\n")
     shutil.rmtree(saida_dir, ignore_errors=True)
     out = menu("1", original, "6", csv, "", "0")
     lote = os.path.join(saida_dir, "lote.csv")
@@ -334,10 +334,10 @@ def main():
         if not (st == "ok" and tipo == 2 and payload.decode() == id_):
             todas = False
     confere("Python le o mesmo ID gravado em cada copia", todas)
-    # "vazou" a copia do Bruno
+    # "vazou" a copia do Breno
     vazada = os.path.join(AREA, linhas[1][3])
     out = menu("1", vazada, "7", "", "", "0")
-    confere("o programa aponta Bruno como origem", "Bruno Lima" in out and linhas[1][0] in out)
+    confere("o programa aponta Breno como origem", "Breno Miano" in out and linhas[1][0] in out)
     out = menu("1", original, "7", "", "", "0")
     confere("o original nao tem ID", "nao tem identificador" in out)
     (_, c0), (_, c1) = rgb(original), rgb(vazada)
@@ -352,7 +352,7 @@ def main():
     confere("com senha, Python decifra todos os IDs", ok)
     confere("sem a senha, o ID nao aparece", extrair_python(os.path.join(AREA, linhas[0][3]))[0] == "senha")
     out = menu("1", os.path.join(AREA, linhas[2][3]), "7", "lote2026", "", "0")
-    confere("identifica Carla com a senha do lote", "Carla Dias" in out)
+    confere("identifica Nicolli com a senha do lote", "Nicolli Yamada" in out)
 
     print("8) Casos de erro vistos pelo usuario")
     out = menu("1", original, "5", "", "0")

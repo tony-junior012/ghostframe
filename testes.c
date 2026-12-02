@@ -980,11 +980,11 @@ static void teste_rastreio(void)
     const char *csv = "tmp_teste_dest.csv";
     const char *texto = "nome;email\n"
                         "\xEF\xBB\xBF" "ignorado?;x\n"      /* BOM no meio nao e tratado: vira nome */
-                        "Ana Souza;ana@exemplo.com\r\n"
+                        "Henry Gabriel;henry@exemplo.com\r\n"
                         "\n"
                         "  Jo\xC3\xA3o ../Silva , joao@exemplo.com \n"
                         "SemEmail\n"
-                        "Ana Souza;ana2@exemplo.com";       /* nome repetido, sem \\n final */
+                        "Henry Gabriel;henry2@exemplo.com";       /* nome repetido, sem \\n final */
     CHECK(escrever_arquivo(csv, (const unsigned char *)texto, strlen(texto)));
     int qtd = 0;
     Destinatario *lista = rastreio_carregar_csv(csv, &qtd);
@@ -993,7 +993,7 @@ static void teste_rastreio(void)
         remove(csv);
         return;
     }
-    CHECK(strcmp(lista[1].nome, "Ana Souza") == 0 && strcmp(lista[1].email, "ana@exemplo.com") == 0);
+    CHECK(strcmp(lista[1].nome, "Henry Gabriel") == 0 && strcmp(lista[1].email, "henry@exemplo.com") == 0);
     CHECK(strcmp(lista[2].email, "joao@exemplo.com") == 0);
     CHECK(lista[3].email[0] == '\0' && strcmp(lista[3].nome, "SemEmail") == 0);
     CHECK(rastreio_carregar_csv("nao_existe.csv", &qtd) == NULL);
@@ -1067,7 +1067,7 @@ static void teste_rastreio(void)
     CHECK(copia != NULL);
     if (copia != NULL) {
         CHECK(rastreio_identificar(copia, "lote-2026", lote, id, &dono) == RASTREIO_OK);
-        CHECK(strcmp(dono.nome, "Ana Souza") == 0 && strcmp(id, lista[1].id) == 0);
+        CHECK(strcmp(dono.nome, "Henry Gabriel") == 0 && strcmp(id, lista[1].id) == 0);
         CHECK(rastreio_identificar(copia, NULL, lote, id, &dono) == RASTREIO_SENHA);
         CHECK(rastreio_identificar(copia, "errada", lote, id, &dono) == RASTREIO_SENHA);
         liberar_imagem(copia);
@@ -1089,7 +1089,7 @@ static void teste_regressoes(void)
 
     /* 1) um segundo lote de copias nao pode apagar o livro-razao do primeiro */
     const char *csv = "tmp_reg.csv", *pasta = "tmp_reg_copias", *lote = "tmp_reg_lote.csv";
-    const char *texto = "Ana;a@e.com\nBia;b@e.com\n";
+    const char *texto = "Henry;a@e.com\nBia;b@e.com\n";
     CHECK(escrever_arquivo(csv, (const unsigned char *)texto, strlen(texto)));
     int q = 0;
     Destinatario *l = rastreio_carregar_csv(csv, &q);
@@ -1107,7 +1107,7 @@ static void teste_regressoes(void)
         char id[TAM_ID_COPIA + 1];
         Destinatario dono;
         CHECK(antiga != NULL && rastreio_identificar(antiga, NULL, lote, id, &dono) == RASTREIO_OK);
-        CHECK(strcmp(id, id1) == 0 && strcmp(dono.nome, "Ana") == 0);
+        CHECK(strcmp(id, id1) == 0 && strcmp(dono.nome, "Henry") == 0);
         liberar_imagem(antiga);
         remove(arq1);
         remove(l[1].arquivo);
