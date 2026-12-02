@@ -38,6 +38,7 @@ O programa entra sozinho na pasta do projeto, então os caminhos relativos
     make teste            # testes automáticos
     make gui              # interface gráfica (precisa da raylib instalada)
     make valgrind         # vazamentos de memória (Linux ou WSL)
+    make contagem         # conta malloc/free e fopen/fclose nos testes (funciona no Windows)
     make debug            # AddressSanitizer + UBSan
 
 ## Usar a interface

@@ -466,7 +466,7 @@ static int hex_igual(const unsigned char *b, size_t n, const char *esperado)
 
 static void teste_sha256(void)
 {
-    printf("[sha256, hmac, pbkdf2: vetores oficiais]\n");
+    printf("[sha256, hmac, pbkdf2: vetores de teste publicados]\n");
     unsigned char h[TAM_SHA256];
 
     sha256((const unsigned char *)"", 0, h);
@@ -508,7 +508,8 @@ static void teste_sha256(void)
     hmac_sha256_finalizar(&hm, h);
     CHECK(hex_igual(h, 32, "60e431591ee0b67f0d8a26aacbf5b77f8e0bc6213728c5140546040f0ee37f54"));
 
-    /* PBKDF2-HMAC-SHA256 (RFC 7914 / vetores amplamente publicados) */
+    /* PBKDF2-HMAC-SHA256: entradas "password"/"salt" (as da RFC 6070), com SHA-256;
+     * sao os vetores publicos mais usados (nao ha um conjunto oficial para SHA-256) */
     unsigned char saida[40];
     CHECK(pbkdf2_hmac_sha256((const unsigned char *)"password", 8, (const unsigned char *)"salt", 4,
                              1, saida, 32) == 0);

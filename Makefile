@@ -59,7 +59,17 @@ debug:
 valgrind: testes
 	valgrind --leak-check=full --show-leak-kinds=all --error-exitcode=1 ./testes
 
-clean:
-	rm -f *.o ghostframe ghostframe_gui testes testes_asan ghostframe.exe ghostframe_gui.exe testes.exe
+# Contador de memoria e arquivos (alternativa ao Valgrind, que nao roda no Windows).
+# Compila os testes com ferramentas/contador_memoria.h incluido a forca, o que troca
+# malloc, calloc, realloc, free, fopen e fclose por versoes que contam. So os testes
+# sao compilados assim; os programas entregues nao mudam.
+contagem:
+	$(CC) $(CFLAGS) -c -o contador_memoria.o ferramentas/contador_memoria.c
+	$(CC) $(CFLAGS) -include ferramentas/contador_memoria.h -o testes_contagem \
+	    $(NUCLEO) testes.c contador_memoria.o $(LDLIBS)
+	./testes_contagem
 
-.PHONY: teste debug valgrind clean gui
+clean:
+	rm -f *.o ghostframe ghostframe_gui testes testes_asan testes_contagem ghostframe.exe ghostframe_gui.exe testes.exe testes_contagem.exe
+
+.PHONY: teste debug valgrind contagem clean gui
