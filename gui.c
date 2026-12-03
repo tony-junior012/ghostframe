@@ -46,6 +46,8 @@ typedef enum {
 typedef struct {
     Imagem   *img;               /* imagem em edicao */
     Imagem   *base;              /* copia de como ela estava ao ser aberta */
+    Imagem   *comparada;         /* ultima imagem escolhida em "Outra imagem..." (NULL = usa a base) */
+    char      nome_comparada[TAM_CAMINHO];
     Texture2D tex;
     int       tem_tex, refazer_tex;
     Visao     visao;
@@ -95,6 +97,20 @@ static void caminho_completo(const char *relativo, char *dest, size_t cap)
     char pasta[TAM_CAMINHO];
     arquivo_pasta_atual(pasta, sizeof pasta);
     snprintf(dest, cap, "%s/%s", pasta, relativo);
+}
+
+/* Imagem de referencia da aba Analisar e da visao "Diferenca": a ultima escolhida em
+ * "Outra imagem...", ou, se nenhuma, a imagem como estava ao ser aberta. */
+static const Imagem *referencia(const App *a)
+{
+    return a->comparada != NULL ? a->comparada : a->base;
+}
+
+static void esquecer_comparada(App *a)
+{
+    liberar_imagem(a->comparada);
+    a->comparada = NULL;
+    a->nome_comparada[0] = '\0';
 }
 
 static void resultado_definir(App *a, const char *texto)
@@ -250,7 +266,8 @@ static void textura_atualizar(App *a)
         derivada = metricas_plano_de_bits(a->img, 0);
         fonte = derivada;
     } else if (a->visao == VISAO_DIFERENCA) {
-        Imagem *mapa = a->base != NULL ? metricas_mapa_diferenca(a->base, a->img, 255) : NULL;
+        const Imagem *ref = referencia(a);
+        Imagem *mapa = ref != NULL ? metricas_mapa_diferenca(ref, a->img, 255) : NULL;
         derivada = mapa != NULL ? dilatar(mapa) : NULL;
         liberar_imagem(mapa);
         fonte = derivada;
@@ -285,6 +302,7 @@ static void acao_abrir(App *a, const char *caminho)
     }
     liberar_imagem(a->img);
     liberar_imagem(a->base);
+    esquecer_comparada(a);
     a->img = nova;
     a->base = clonar_imagem(nova);
     a->visao = VISAO_NORMAL;
@@ -370,6 +388,7 @@ static void acao_esconder(App *a)
         dizer(a, COR_OK, "Conteúdo escondido. Falta salvar a imagem.");
         a->selo_estado = -1;
         a->tem_stats = 0;
+        esquecer_comparada(a);           /* "Diferenca" volta a mostrar o que mudou desde a abertura */
         a->nao_salva = 1;
         a->visao = VISAO_DIFERENCA;
         a->refazer_tex = 1;
@@ -530,6 +549,7 @@ static void acao_selar(App *a)
     if (r == 0) {
         a->selo_estado = 0;
         a->tem_stats = 0;
+        esquecer_comparada(a);
         a->nao_salva = 1;
         a->refazer_tex = 1;
         dizer(a, COR_OK, "Selo aplicado (%s). Falta salvar a imagem.",
@@ -554,56 +574,81 @@ static void acao_verificar(App *a)
     log_acao(a, "verificar_selo", a->img->meta.nome, st == SELO_VALIDO);
 }
 
-/* outra == NULL compara com a imagem como foi aberta. */
+/* caminho_outra == NULL compara com a imagem como foi aberta. Uma imagem escolhida
+ * em "Outra imagem..." fica guardada: o mapa salvo e a visao "Diferenca" passam a
+ * usa-la, ate abrir outra imagem, esconder, selar ou clicar "Com a original". */
 static void acao_comparar(App *a, const char *caminho_outra)
 {
-    Imagem *outra = a->base;
-    int liberar = 0;
-    if (caminho_outra != NULL) {
-        outra = carregar_bmp(caminho_outra);
-        liberar = 1;
+    if (caminho_outra == NULL) {
+        esquecer_comparada(a);
+    } else {
+        Imagem *outra = carregar_bmp(caminho_outra);
         if (outra == NULL) {
             falhou(a, "Não foi possível abrir a imagem para comparar.");
             return;
         }
+        esquecer_comparada(a);
+        a->comparada = outra;
+        snprintf(a->nome_comparada, sizeof a->nome_comparada, "%s", arquivo_nome_base(caminho_outra));
     }
+    const Imagem *ref = referencia(a);
+    a->refazer_tex = 1;                  /* a visao "Diferenca" depende da referencia */
 
     int dif_max = 0;
-    size_t alterados = imagem_comparar(a->img, outra, &dif_max);
+    size_t alterados = imagem_comparar(a->img, ref, &dif_max);
     if (alterados == (size_t)-1) {
         char buf[200];
         snprintf(buf, sizeof buf, "As imagens têm dimensões diferentes (%dx%d e %dx%d): não dá para comparar.",
-                 a->img->largura, a->img->altura, outra->largura, outra->altura);
+                 a->img->largura, a->img->altura, ref->largura, ref->altura);
         resultado_definir(a, buf);
         a->tem_stats = 0;
+        esquecer_comparada(a);           /* nao serve de referencia para o mapa */
         dizer(a, COR_AVISO, "Dimensões diferentes.");
     } else {
-        a->stat_mse = metricas_mse(a->img, outra);
+        a->stat_mse = metricas_mse(a->img, ref);
         a->stat_psnr = metricas_psnr(a->stat_mse);
         a->stat_alterados = alterados;
         a->tem_stats = 1;
-        char buf[600];
-        snprintf(buf, sizeof buf, "Comparando com %s.\n\nMaior diferença em um canal: %d nível(is).\n"
-                 "Acima de 50 dB de PSNR a diferença é invisível a olho nu; imagens idênticas têm PSNR infinito.",
-                 caminho_outra != NULL ? arquivo_nome_base(caminho_outra) : "a imagem como foi aberta", dif_max);
+        char buf[TAM_CAMINHO + 600];
+        if (alterados == 0 && caminho_outra == NULL)
+            snprintf(buf, sizeof buf, "A imagem não mudou desde que foi aberta: PSNR infinito.\n\n"
+                     "\"Com a original\" compara com a imagem do jeito que ela foi aberta. Se você abriu "
+                     "um arquivo já modificado, use \"Outra imagem…\" e escolha a foto original.");
+        else if (alterados == 0)
+            snprintf(buf, sizeof buf, "Comparando com %s: as duas imagens são iguais (PSNR infinito).",
+                     a->nome_comparada);
+        else
+            snprintf(buf, sizeof buf, "Comparando com %s.\n\nMaior diferença em um canal: %d nível(is).\n"
+                     "Acima de 50 dB de PSNR a diferença é invisível a olho nu; imagens idênticas têm PSNR infinito.\n\n"
+                     "\"Salvar mapa\" e a visão \"Diferença\" mostram os canais que mudaram em relação a essa imagem.",
+                     caminho_outra != NULL ? a->nome_comparada : "a imagem como foi aberta", dif_max);
         resultado_definir(a, buf);
         dizer(a, COR_OK, "Comparação concluída.");
     }
     log_acao(a, "comparar", a->img->meta.nome, alterados != (size_t)-1);
-    if (liberar)
-        liberar_imagem(outra);
 }
 
 static void acao_salvar_derivada(App *a, int plano)
 {
     arquivo_criar_pasta(PASTA_SAIDA);
+    const Imagem *ref = referencia(a);
     Imagem *d = plano ? metricas_plano_de_bits(a->img, 0)
-                      : (a->base != NULL ? metricas_mapa_diferenca(a->base, a->img, 255) : NULL);
+                      : (ref != NULL ? metricas_mapa_diferenca(ref, a->img, 255) : NULL);
     const char *destino = plano ? PASTA_SAIDA "/plano_bit0.bmp" : PASTA_SAIDA "/mapa_diferenca.bmp";
     if (d != NULL && salvar_bmp(d, destino) == 0) {
         char completo[2 * TAM_CAMINHO];
         caminho_completo(destino, completo, sizeof completo);
-        dizer(a, COR_OK, "Salvo em %s", completo);
+        if (plano)
+            dizer(a, COR_OK, "Salvo em %s", completo);
+        else if (imagem_comparar(a->img, ref, NULL) == 0 && a->comparada != NULL)
+            dizer(a, COR_AVISO, "Salvo em %s, mas fica todo preto: a imagem é igual a %s.", completo,
+                  a->nome_comparada);
+        else if (imagem_comparar(a->img, ref, NULL) == 0)
+            dizer(a, COR_AVISO, "Salvo em %s, mas fica todo preto: a imagem não mudou desde que foi aberta "
+                  "(para comparar com a original, use \"Outra imagem…\").", completo);
+        else
+            dizer(a, COR_OK, "Mapa (diferença com %s) salvo em %s", a->comparada != NULL ? a->nome_comparada
+                                                                     : "a imagem como foi aberta", completo);
     }
     else
         falhou(a, "Não foi possível gerar a imagem.");
@@ -1438,6 +1483,7 @@ int gui_executar(const char *imagem_inicial)
     CloseWindow();
     liberar_imagem(a.img);
     liberar_imagem(a.base);
+    liberar_imagem(a.comparada);
     registro_liberar(&a.log);
     return 0;
 }
